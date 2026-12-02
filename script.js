@@ -315,75 +315,47 @@ const saldo = c =>
 ===================================================== */
 
 function vPainel() {
-    const tm = S.veiculos.reduce((a, v) => a + totalManut(v), 0);
-    const tc = S.comb.reduce((a, c) => a + Number(c.valor), 0);
-    const sd = S.cred.reduce((a, c) => a + saldo(c), 0);
+  return `
+    <h2>Painel geral</h2>
 
-    $('main').innerHTML = `
-        <h2>Painel geral</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="note">Veículos cadastrados</div>
+        <div class="stat">${S.veiculos.length}</div>
+      </div>
 
-        <div class="stats">
-            <div class="stat">
-                <span>Veículos cadastrados</span>
-                <b>${S.veiculos.length}</b>
-            </div>
+      <div class="card">
+        <div class="note">Gastos com manutenção</div>
+        <div class="stat">${R(S.veiculos.reduce((a, v) =>
+          a + (v.manut || []).reduce((b, m) => b + Number(m.valor || 0), 0), 0))}</div>
+      </div>
 
-            <div class="stat">
-                <span>Gasto com manutenção</span>
-                <b>${R(tm)}</b>
-            </div>
+      <div class="card">
+        <div class="note">Gastos com combustível</div>
+        <div class="stat">${R(S.comb.reduce((a, c) => a + Number(c.valor || 0), 0))}</div>
+      </div>
+    </div>
 
-            <div class="stat">
-                <span>Gasto com combustível</span>
-                <b>${R(tc)}</b>
-            </div>
+    <div class="card">
+      <h3>Relatório Diário</h3>
+      <p class="note">Gere um PDF com os gastos de manutenção e combustível por veículo.</p>
 
-            <div class="stat">
-                <span>Saldo total dos credenciados</span>
-                <b>${R(sd)}</b>
-            </div>
-        </div>
+      <label>Selecione a data:</label>
+      <input type="date" id="rel_data" value="${hoje()}">
 
-        <div class="card">
-            <h3>Veículos que precisam de atenção</h3>
+      <button class="btn" onclick="gerarRelatorioDiario()">
+        Gerar relatório em PDF
+      </button>
+    </div>
 
-            ${(() => {
-                const l = S.veiculos.filter(v =>
-                    v.pneus === 'Ruim' || v.geral === 'Ruim'
-                );
-
-                return l.length
-                    ? l.map(v => `
-                        <div>
-                            • <b>${esc(v.placa)}</b>
-                            ${esc(v.modelo)}
-                            — pneus: ${esc(v.pneus)},
-                            geral: ${esc(v.geral)}
-                        </div>
-                    `).join('')
-                    : '<div class="empty">Nenhum veículo marcado como "Ruim".</div>';
-            })()}
-        </div>
-
-        <div class="card">
-            <h3>Credenciados com saldo baixo (menos de 20%)</h3>
-
-            ${(() => {
-                const l = S.cred.filter(c =>
-                    c.credito > 0 && saldo(c) / c.credito < 0.2
-                );
-
-                return l.length
-                    ? l.map(c => `
-                        <div>
-                            • <b>${esc(c.nome)}</b>
-                            — resta ${R(saldo(c))} de ${R(c.credito)}
-                        </div>
-                    `).join('')
-                    : '<div class="empty">Nenhum credenciado com saldo baixo.</div>';
-            })()}
-        </div>
-    `;
+    <div class="card">
+      <h3>Veículos que precisam de atenção</h3>
+      ${S.veiculos.filter(v => v.pneus === 'Ruim' || v.geral === 'Ruim').length
+        ? S.veiculos.filter(v => v.pneus === 'Ruim' || v.geral === 'Ruim')
+            .map(v => `<p>${v.placa} - Verificar condições do veículo</p>`).join('')
+        : '<p class="note">Nenhum veículo precisa de atenção.</p>'}
+    </div>
+  `;
 }
 
 
@@ -1943,3 +1915,122 @@ async function importar(inp) {
         }
     });
 })();
+
+function gerarRelatorioDiario() {
+  const data = document.getElementById('rel_data').value;
+
+  if (!data) {
+    alert('Selecione uma data.');
+    return;
+  }
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert('Não foi possível carregar a biblioteca de PDF. Verifique sua conexão.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  let totalManutencao = 0;
+  let totalCombustivel = 0;
+  let totalGeral = 0;
+
+  const veiculos = S.veiculos.map(v => {
+    const manutencoes = (v.manut || []).filter(m => m.data === data);
+    const abastecimentos = S.comb.filter(c =>
+      c.veiculo_id === v.id && c.data === data
+    );
+
+    const manutencao = manutencoes.reduce(
+      (s, m) => s + Number(m.valor || 0), 0
+    );
+
+    const combustivel = abastecimentos.reduce(
+      (s, c) => s + Number(c.valor || 0), 0
+    );
+
+    return {
+      placa: v.placa,
+      manutencao,
+      combustivel,
+      total: manutencao + combustivel,
+      possuiLancamentos: manutencoes.length > 0 || abastecimentos.length > 0
+    };
+  }).filter(v => v.possuiLancamentos);
+
+  const moeda = valor => Number(valor).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  });
+
+  doc.setFontSize(15);
+  doc.text('SECRETARIA MUNICIPAL DE TRANSPORTE', 105, 18, { align: 'center' });
+
+  doc.setFontSize(11);
+  doc.text('Conceição do Rio Verde - MG', 105, 25, { align: 'center' });
+
+  doc.setFontSize(14);
+  doc.text('RELATÓRIO DIÁRIO DE DESPESAS', 105, 40, { align: 'center' });
+
+  doc.setFontSize(11);
+  doc.text(`Data: ${data.split('-').reverse().join('/')}`, 14, 52);
+
+  let y = 65;
+
+  doc.setFont(undefined, 'bold');
+  doc.text('Placa', 14, y);
+  doc.text('Manutenção', 65, y);
+  doc.text('Combustível', 115, y);
+  doc.text('Total', 165, y);
+  doc.line(14, y + 3, 196, y + 3);
+
+  doc.setFont(undefined, 'normal');
+  y += 12;
+
+  if (veiculos.length === 0) {
+    doc.text('Nenhum gasto registrado nesta data.', 14, y);
+  } else {
+    veiculos.forEach(v => {
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+      }
+
+      doc.text(String(v.placa || '-'), 14, y);
+      doc.text(moeda(v.manutencao), 65, y);
+      doc.text(moeda(v.combustivel), 115, y);
+      doc.text(moeda(v.total), 165, y);
+
+      totalManutencao += v.manutencao;
+      totalCombustivel += v.combustivel;
+      totalGeral += v.total;
+
+      y += 10;
+    });
+  }
+
+  if (y > 245) {
+    doc.addPage();
+    y = 20;
+  }
+
+  y += 8;
+  doc.line(14, y, 196, y);
+  y += 10;
+
+  doc.setFont(undefined, 'bold');
+  doc.text('TOTAIS GERAIS', 14, y);
+  y += 9;
+
+  doc.setFont(undefined, 'normal');
+  doc.text(`Manutenção: ${moeda(totalManutencao)}`, 14, y);
+  y += 8;
+  doc.text(`Combustível: ${moeda(totalCombustivel)}`, 14, y);
+  y += 8;
+
+  doc.setFont(undefined, 'bold');
+  doc.text(`TOTAL GERAL: ${moeda(totalGeral)}`, 14, y);
+
+  doc.save(`relatorio-diario-${data}.pdf`);
+}
