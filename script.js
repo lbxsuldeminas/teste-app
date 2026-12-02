@@ -345,8 +345,10 @@ function vPainel() {
     <div class="card">
       <h3>Relatório Diário</h3>
       <p class="note">Gere um PDF com os gastos de manutenção e combustível por veículo.</p>
+
       <label>Selecione a data:</label>
       <input type="date" id="rel_data" value="${hoje()}">
+
       <button class="btn" onclick="gerarRelatorioDiario()">
         Gerar relatório em PDF
       </button>
@@ -364,13 +366,15 @@ function vPainel() {
       <h3>Credenciados com saldo baixo (menos de 20%)</h3>
       ${credBaixo.length
         ? credBaixo.map(c => `
-            <p><strong>${c.nome}</strong> — Resta ${R(saldo(c))} de ${R(c.credito)}</p>
+            <p>
+              <strong>${c.nome}</strong> —
+              Resta ${R(saldo(c))} de ${R(c.credito)}
+            </p>
           `).join('')
         : '<p class="note">Nenhum credenciado com saldo baixo.</p>'}
     </div>
   `;
 }
-
 
 
 /* =====================================================
