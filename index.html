@@ -1,10 +1,11 @@
+
 <!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Secretaria de Transporte - Conceição do Rio Verde</title>
-  <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
@@ -13,8 +14,10 @@
   <div class="card">
     <h2 id="loginTitle">Acesso restrito</h2>
     <p class="note" id="loginSub">Secretaria Municipal de Transporte<br>Conceição do Rio Verde - MG</p>
-    <label>E-mail</label><input type="email" id="email" autocomplete="username" placeholder="seuemail@exemplo.com">
-    <label>Senha</label><input type="password" id="pw" autocomplete="current-password">
+    <label>E-mail</label>
+    <input type="email" id="email" autocomplete="username" placeholder="seuemail@exemplo.com">
+    <label>Senha</label>
+    <input type="password" id="pw" autocomplete="current-password">
     <button class="btn" id="loginBtn" style="width:100%">Entrar</button>
     <div class="msg" id="loginMsg"></div>
   </div>
@@ -31,17 +34,20 @@
     <button class="btn sec sm" onclick="sair()">Sair</button>
   </div>
 </header>
+
 <nav id="nav">
   <button data-t="painel" class="on">Painel</button>
   <button data-t="cadastro">Adicionar veículo</button>
   <button data-t="frota">Veículos e histórico</button>
+  <button data-t="manut">Manutenção</button>
   <button data-t="comb">Combustível</button>
   <button data-t="cred">Credenciados</button>
 </nav>
+
 <main id="main"></main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
