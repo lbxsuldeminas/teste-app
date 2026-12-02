@@ -262,15 +262,18 @@ async function carregarDados() {
    NAVEGAÇÃO ENTRE ABAS
 ===================================================== */
 
+
 function render() {
     ({
         painel: vPainel,
         cadastro: vCadastro,
         frota: vFrota,
+        manut: vManutencao,
         comb: vComb,
         cred: vCred
     })[ABA]();
 }
+
 
 $('nav').onclick = e => {
     if (e.target.dataset.t) {
@@ -577,31 +580,24 @@ async function abrirDoc(id) {
    LISTAGEM DOS VEÍCULOS
 ===================================================== */
 
+
 function vFrota() {
     const l = S.veiculos;
 
     $('main').innerHTML = `
         <h2>Veículos e histórico</h2>
 
-        ${l.length
-            ? `
-                <div class="card">
-                    <input
-                        id="busca"
-                        placeholder="Buscar por placa ou modelo..."
-                        oninput="filtra()"
-                    >
-                </div>
-            `
-            : ''
-        }
+        ${l.length ? `
+            <div class="card">
+                <input
+                    id="busca"
+                    placeholder="Buscar por placa..."
+                    oninput="filtra()"
+                >
+            </div>
+        ` : ''}
 
-        <div id="lista">
-            ${l.length
-                ? ''
-                : '<div class="card empty">Nenhum veículo cadastrado ainda. Use a aba "Adicionar veículo".</div>'
-            }
-        </div>
+        <div id="lista"></div>
     `;
 
     filtra();
@@ -612,217 +608,127 @@ function filtra() {
     const q = ($('busca')?.value || '').toUpperCase();
 
     const l = S.veiculos.filter(v =>
-        (v.placa + v.modelo).toUpperCase().includes(q)
+        v.placa.toUpperCase().includes(q)
     );
 
-    $('lista').innerHTML = l.map(v => `
-        <div class="card">
+    $('lista').innerHTML = l.map(v => {
+        const manut = totalManut(v);
+        const comb = totalComb(v.placa);
+        const total = manut + comb;
 
-            <div class="row" style="justify-content:space-between">
-                <h3 style="margin:0">
-                    ${esc(v.placa)} — ${esc(v.modelo)}
-                    ${v.ano ? '(' + esc(v.ano) + ')' : ''}
-                </h3>
+        return `
+            <div class="card">
 
-                <span class="note">${esc(v.tipo)}</span>
-            </div>
-
-            <div style="margin:10px 0">
-                Pneus:
-                <span class="tag ${esc(v.pneus)}">
-                    ${esc(v.pneus)}
-                </span>
-
-                &nbsp; Geral/peças:
-
-                <span class="tag ${esc(v.geral)}">
-                    ${esc(v.geral)}
-                </span>
-            </div>
-
-            ${v.obs
-                ? `<div class="note" style="margin-bottom:8px">${esc(v.obs)}</div>`
-                : ''
-            }
-
-            <div class="stats" style="margin:10px 0">
-                <div class="stat">
-                    <span>Gasto com manutenção</span>
-                    <b>${R(totalManut(v))}</b>
+                <div class="row" style="justify-content:space-between">
+                    <h3 style="margin:0">
+                        ${esc(v.placa)}
+                    </h3>
+                    <span class="note">${esc(v.tipo)}</span>
                 </div>
 
-                <div class="stat">
-                    <span>Gasto com combustível</span>
-                    <b>${R(totalComb(v.placa))}</b>
-                </div>
-
-                <div class="stat">
-                    <span>Gasto total</span>
-                    <b>${R(totalManut(v) + totalComb(v.placa))}</b>
-                </div>
-            </div>
-
-            <div style="margin-bottom:10px">
-                <b style="font-size:13px">Documentos:</b>
-
-                ${v.docs.length
-                    ? v.docs.map(d => `
-                        <a class="doc" onclick="abrirDoc('${d.id}')">
-                            ${esc(d.nome)}
-                        </a>
-                    `).join('')
-                    : '<span class="note">nenhum anexado</span>'
-                }
-
-                <label style="display:inline-block;margin:0 0 0 6px">
-                    <input
-                        type="file"
-                        multiple
-                        style="display:none"
-                        onchange="addDocs('${v.id}',this)"
-                    >
-
-                    <span class="btn sec sm" style="cursor:pointer;display:inline-block">
-                        + anexar
+                <div style="margin:15px 0">
+                    Pneus:
+                    <span class="tag ${esc(v.pneus)}">
+                        ${esc(v.pneus)}
                     </span>
-                </label>
-            </div>
 
-            <b style="font-size:13px">
-                Histórico de trocas e reparos
-            </b>
+                    &nbsp; Condição geral / peças:
 
-            <div class="tw">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Data</th>
-                            <th>Tipo</th>
-                            <th>Peça / serviço</th>
-                            <th>Valor</th>
-                            <th>Obs.</th>
-                            <th></th>
-                        </tr>
-                    </thead>
+                    <span class="tag ${esc(v.geral)}">
+                        ${esc(v.geral)}
+                    </span>
+                </div>
 
-                    <tbody>
-                        ${(v.manut || [])
-                            .slice()
-                            .sort((a, b) => b.data.localeCompare(a.data))
-                            .map(m => `
-                                <tr>
-                                    <td>${D(m.data)}</td>
-                                    <td>${esc(m.tipo)}</td>
-                                    <td>${esc(m.item)}</td>
-                                    <td>${R(m.valor)}</td>
-                                    <td>${esc(m.obs)}</td>
+                ${v.obs ? `
+                    <div class="note" style="margin-bottom:10px">
+                        ${esc(v.obs)}
+                    </div>
+                ` : ''}
 
-                                    <td>
-                                        <button
-                                            class="btn bad sm"
-                                            onclick="delManut('${v.id}','${m.id}')"
-                                        >
-                                            x
-                                        </button>
-                                    </td>
-                                </tr>
-                            `).join('') || `
-                                <tr>
-                                    <td colspan="6" class="empty">
-                                        Sem registros.
-                                    </td>
-                                </tr>
-                            `
+                <div class="stats" style="margin:10px 0">
+
+                    <div class="stat">
+                        <span>Gastos com manutenção</span>
+                        <b>${R(manut)}</b>
+                    </div>
+
+                    <div class="stat">
+                        <span>Gastos com combustível</span>
+                        <b>${R(comb)}</b>
+                    </div>
+
+                    <div class="stat">
+                        <span>Gasto total</span>
+                        <b>${R(total)}</b>
+                    </div>
+
+                </div>
+
+                <div style="margin-top:15px">
+                    <b style="font-size:13px">Documentos do veículo</b>
+
+                    <div style="margin-top:8px">
+                        ${v.docs.length
+                            ? v.docs.map(d => `
+                                <a class="doc" onclick="abrirDoc('${d.id}')">
+                                    ${esc(d.nome)}
+                                </a>
+                            `).join('')
+                            : '<span class="note">Nenhum documento anexado.</span>'
                         }
-                    </tbody>
-                </table>
-            </div>
+                    </div>
 
-            <div class="grid" style="margin-top:6px">
+                    <label style="display:inline-block;margin-top:10px">
+                        <input
+                            type="file"
+                            multiple
+                            style="display:none"
+                            onchange="addDocs('${v.id}',this)"
+                        >
 
-                <div>
-                    <label>Data</label>
-                    <input
-                        type="date"
-                        id="m_d_${v.id}"
-                        value="${hoje()}"
-                    >
+                        <span class="btn sec sm" style="cursor:pointer;display:inline-block">
+                            + Anexar documento
+                        </span>
+                    </label>
                 </div>
 
-                <div>
-                    <label>Tipo</label>
-                    <select id="m_t_${v.id}">
-                        <option>Troca</option>
-                        <option>Reparo</option>
-                        <option>Revisão</option>
+                <div class="row" style="margin-top:15px">
+
+                    <select
+                        id="cp_${v.id}"
+                        style="max-width:220px"
+                        onchange="condicao('${v.id}')"
+                    >
+                        <option value="">Atualizar condição...</option>
+                        <option value="pneus:Bom">Pneus: Bom</option>
+                        <option value="pneus:Regular">Pneus: Regular</option>
+                        <option value="pneus:Ruim">Pneus: Ruim</option>
+                        <option value="geral:Bom">Geral: Bom</option>
+                        <option value="geral:Regular">Geral: Regular</option>
+                        <option value="geral:Ruim">Geral: Ruim</option>
                     </select>
-                </div>
 
-                <div>
-                    <label>Peça / serviço</label>
-                    <input
-                        id="m_i_${v.id}"
-                        placeholder="Ex.: Pneu dianteiro"
+                    <button
+                        class="btn bad sm"
+                        onclick="delVeiculo('${v.id}')"
                     >
-                </div>
+                        Excluir veículo
+                    </button>
 
-                <div>
-                    <label>Valor (R$)</label>
-                    <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        id="m_v_${v.id}"
-                    >
-                </div>
-
-                <div>
-                    <label>Obs.</label>
-                    <input id="m_o_${v.id}">
                 </div>
 
             </div>
-
-            <div class="row">
-
-                <button
-                    class="btn sm"
-                    style="margin-top:12px"
-                    onclick="addManut('${v.id}')"
-                >
-                    Registrar
-                </button>
-
-                <select
-                    id="cp_${v.id}"
-                    style="width:auto;margin-top:12px"
-                    onchange="condicao('${v.id}')"
-                >
-                    <option value="">Atualizar condição…</option>
-                    <option value="pneus:Bom">Pneus: Bom</option>
-                    <option value="pneus:Regular">Pneus: Regular</option>
-                    <option value="pneus:Ruim">Pneus: Ruim</option>
-                    <option value="geral:Bom">Geral: Bom</option>
-                    <option value="geral:Regular">Geral: Regular</option>
-                    <option value="geral:Ruim">Geral: Ruim</option>
-                </select>
-
-                <button
-                    class="btn bad sm"
-                    style="margin-top:12px"
-                    onclick="delVeiculo('${v.id}')"
-                >
-                    Excluir veículo
-                </button>
-
-            </div>
+        `;
+    }).join('') || `
+        <div class="card empty">
+            ${S.veiculos.length
+                ? 'Nenhum veículo encontrado.'
+                : 'Nenhum veículo cadastrado ainda.'
+            }
         </div>
-    `).join('') || (
-        S.veiculos.length
-            ? '<div class="card empty">Nada encontrado.</div>'
-            : ''
-    );
+    `;
 }
+
 
 
 /* =====================================================
@@ -881,34 +787,143 @@ async function addDocs(id, inp) {
    REGISTRAR MANUTENÇÃO
 ===================================================== */
 
-async function addManut(id) {
-    const item = $('m_i_' + id).value.trim();
-    const val = parseFloat($('m_v_' + id).value);
 
-    if (!item || isNaN(val)) {
-        alert('Informe a peça/serviço e o valor.');
+/* =====================================================
+   ABA MANUTENÇÃO
+===================================================== */
+
+function vManutencao() {
+    $('main').innerHTML = `
+        <h2>Manutenção</h2>
+
+        <div class="card">
+            <h3>Registrar manutenção ou troca de peça</h3>
+
+            ${S.veiculos.length ? `
+                <div class="grid">
+
+                    <div>
+                        <label>Veículo / placa *</label>
+
+                        <select id="m_veiculo">
+                            <option value="">Selecione o veículo</option>
+
+                            ${S.veiculos.map(v => `
+                                <option value="${v.id}">
+                                    ${esc(v.placa)} — ${esc(v.tipo)}
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Data *</label>
+
+                        <input
+                            type="date"
+                            id="m_data"
+                            value="${hoje()}"
+                        >
+                    </div>
+
+                    <div>
+                        <label>Tipo de manutenção *</label>
+
+                        <select id="m_tipo">
+                            <option value="Troca">Troca de peça</option>
+                            <option value="Reparo">Reparo / conserto</option>
+                            <option value="Revisão">Revisão</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Peça ou serviço realizado *</label>
+
+                        <input
+                            id="m_descricao"
+                            placeholder="Ex.: Troca de pneus, óleo, vela..."
+                        >
+                    </div>
+
+                    <div>
+                        <label>Valor gasto (R$) *</label>
+
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            id="m_valor"
+                            placeholder="0,00"
+                        >
+                    </div>
+
+                </div>
+
+                <label>Observações</label>
+                <textarea
+                    id="m_obs"
+                    placeholder="Informações adicionais..."
+                ></textarea>
+
+                <button class="btn" onclick="addManut()">
+                    Salvar manutenção
+                </button>
+
+                <div class="msg" id="m_msg"></div>
+
+            ` : `
+                <div class="empty">
+                    Cadastre um veículo antes de registrar uma manutenção.
+                </div>
+            `}
+        </div>
+    `;
+}
+
+
+/* =====================================================
+   SALVAR MANUTENÇÃO
+===================================================== */
+
+async function addManut() {
+    const veiculoId = $('m_veiculo').value;
+    const data = $('m_data').value;
+    const tipo = $('m_tipo').value;
+    const descricao = $('m_descricao').value.trim();
+    const valor = parseFloat($('m_valor').value);
+    const observacoes = $('m_obs').value;
+
+    const m = $('m_msg');
+
+    if (!veiculoId || !data || !descricao || isNaN(valor) || valor < 0) {
+        m.textContent = 'Preencha todos os campos obrigatórios corretamente.';
         return;
     }
 
     try {
         await query(
             db.from('manutencoes').insert({
-                veiculo_id: id,
-                data: $('m_d_' + id).value || hoje(),
-                tipo: $('m_t_' + id).value,
-                descricao: item,
-                valor: val,
-                observacoes: $('m_o_' + id).value
+                veiculo_id: veiculoId,
+                data,
+                tipo,
+                descricao,
+                valor,
+                observacoes
             })
         );
 
         await carregarDados();
-        filtra();
+
+        vManutencao();
+
+        alert('Manutenção registrada com sucesso!');
 
     } catch (e) {
-        erro(e);
+        m.textContent = msgError(e);
     }
 }
+
 
 
 /* =====================================================
