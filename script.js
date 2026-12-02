@@ -314,8 +314,9 @@ const saldo = c =>
    PAINEL GERAL
 ===================================================== */
 
+
 function vPainel() {
-  return `
+  $('main').innerHTML = `
     <h2>Painel geral</h2>
 
     <div class="grid">
