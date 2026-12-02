@@ -315,7 +315,12 @@ const saldo = c =>
 ===================================================== */
 
 
+
 function vPainel() {
+  const credBaixo = S.cred.filter(c =>
+    c.credito > 0 && saldo(c) / c.credito < 0.2
+  );
+
   $('main').innerHTML = `
     <h2>Painel geral</h2>
 
@@ -340,10 +345,8 @@ function vPainel() {
     <div class="card">
       <h3>Relatório Diário</h3>
       <p class="note">Gere um PDF com os gastos de manutenção e combustível por veículo.</p>
-
       <label>Selecione a data:</label>
       <input type="date" id="rel_data" value="${hoje()}">
-
       <button class="btn" onclick="gerarRelatorioDiario()">
         Gerar relatório em PDF
       </button>
@@ -356,8 +359,18 @@ function vPainel() {
             .map(v => `<p>${v.placa} - Verificar condições do veículo</p>`).join('')
         : '<p class="note">Nenhum veículo precisa de atenção.</p>'}
     </div>
+
+    <div class="card">
+      <h3>Credenciados com saldo baixo (menos de 20%)</h3>
+      ${credBaixo.length
+        ? credBaixo.map(c => `
+            <p><strong>${c.nome}</strong> — Resta ${R(saldo(c))} de ${R(c.credito)}</p>
+          `).join('')
+        : '<p class="note">Nenhum credenciado com saldo baixo.</p>'}
+    </div>
   `;
 }
+
 
 
 /* =====================================================
