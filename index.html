@@ -249,7 +249,7 @@ async function delVeiculo(id){
 function vComb(){
  const mes=hoje().slice(0,7),tm=S.comb.filter(c=>c.data.startsWith(mes)).reduce((a,c)=>a+Number(c.valor),0),tt=S.comb.reduce((a,c)=>a+Number(c.valor),0);
  $('main').innerHTML=`<h2>Controle de combustível</h2><div class="stats"><div class="stat"><span>Gasto no mês atual</span><b>${R(tm)}</b></div><div class="stat"><span>Gasto total registrado</span><b>${R(tt)}</b></div></div>
- <div class="card"><h3>Novo abastecimento</h3><div class="grid"><div><label>Placa *</label><input id="c_placa" list="placas" placeholder="ABC1D23" style="text-transform:uppercase"><datalist id="placas">${S.veiculos.map(v=>`<option value="${esc(v.placa)}">${esc(v.modelo)}</option>`).join('')}</datalist></div><div><label>Data *</label><input type="date" id="c_data" value="${hoje()}"></div><div><label>Valor (R$) *</label><input type="number" step="0.01" min="0" id="c_valor"></div><div><label>Litros (opcional)</label><input type="number" step="0.01" min="0" id="c_litros"></div></div><button class="btn" onclick="addComb()">Registrar</button><div class="msg" id="c_msg"></div></div>
+ <div class="card"><h3>Novo abastecimento</h3><div class="grid"><div><label>Placa *</label><input id="c_placa" list="placas" placeholder="ABC1D23" style="text-transform:uppercase"><datalist id="placas">${S.veiculos.map(v=>`<option value="${esc(v.placa)}">`).join('')}</datalist></div><div><label>Data *</label><input type="date" id="c_data" value="${hoje()}"></div><div><label>Valor (R$) *</label><input type="number" step="0.01" min="0" id="c_valor"></div><div><label>Litros (opcional)</label><input type="number" step="0.01" min="0" id="c_litros"></div></div><button class="btn" onclick="addComb()">Registrar</button><div class="msg" id="c_msg"></div></div>
  <div class="card"><h3>Registros</h3><div class="row"><input id="c_f" placeholder="Filtrar por placa" style="max-width:220px" oninput="tabComb()"></div><div class="tw" id="c_tab"></div></div>`;tabComb();
 }
 async function addComb(){
@@ -260,7 +260,7 @@ async function addComb(){
 }
 function tabComb(){
  const f=placaFmt($('c_f')?.value||''),l=S.comb.filter(c=>c.placa.includes(f)).sort((a,b)=>b.data.localeCompare(a.data)),tot=l.reduce((a,c)=>a+Number(c.valor),0);
- $('c_tab').innerHTML=`<table><thead><tr><th>Data</th><th>Placa</th><th>Veículo</th><th>Litros</th><th>Valor</th><th></th></tr></thead><tbody>${l.map(c=>{const v=S.veiculos.find(x=>x.id===c.veiculo_id);return `<tr><td>${D(c.data)}</td><td>${esc(c.placa)}</td><td>${esc(v?.modelo||'—')}</td><td>${c.litros??'—'}</td><td>${R(c.valor)}</td><td><button class="btn bad sm" onclick="delComb('${c.id}')">x</button></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Sem registros.</td></tr>'}</tbody>${l.length?`<tfoot><tr><th colspan="4">Total${f?' (filtrado)':''}</th><th colspan="2">${R(tot)}</th></tr></tfoot>`:''}</table>`;
+ $('c_tab').innerHTML=`<table><thead><tr><th>Data</th><th>Placa</th><th>Tipo</th><th>Litros</th><th>Valor</th><th></th></tr></thead><tbody>${l.map(c=>{const v=S.veiculos.find(x=>x.id===c.veiculo_id);return `<tr><td>${D(c.data)}</td><td>${esc(c.placa)}</td><td>${esc(v?.tipo||'—')}</td><td>${c.litros??'—'}</td><td>${R(c.valor)}</td><td><button class="btn bad sm" onclick="delComb('${c.id}')">x</button></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Sem registros.</td></tr>'}</tbody>${l.length?`<tfoot><tr><th colspan="4">Total${f?' (filtrado)':''}</th><th colspan="2">${R(tot)}</th></tr></tfoot>`:''}</table>`;
 }
 async function delComb(id){if(!confirm('Apagar este registro?'))return;try{await query(db.from('abastecimentos').delete().eq('id',id));await carregarDados();vComb()}catch(e){erro(e)}}
 
@@ -313,7 +313,7 @@ async function importar(inp){
   await query(db.from('credenciados').delete().neq('id',vazio));
   const idVeiculo=new Map(),porPlaca=new Map();
   for(const v of d.veiculos){
-   const row=await query(db.from('veiculos').insert({placa:placaFmt(v.placa),modelo:v.modelo||'',ano:v.ano?Number(v.ano):null,tipo:v.tipo||'Outro',estado_pneus:v.pneus||'Bom',estado_geral:v.geral||'Bom',observacoes:v.obs||''}).select().single());
+   const row=await query(db.from('veiculos').insert({placa:placaFmt(v.placa),modelo:'',ano:null,tipo:v.tipo||'Outro',estado_pneus:v.pneus||'Bom',estado_geral:v.geral||'Bom',observacoes:v.obs||''}).select().single());
    idVeiculo.set(v.id,row.id);porPlaca.set(placaFmt(v.placa),row.id);
    for(const doc of (v.docs||[])){
     if(doc.path)await query(db.from('documentos_veiculos').insert({veiculo_id:row.id,nome_arquivo:doc.nome||'Documento',caminho_arquivo:doc.path}));
