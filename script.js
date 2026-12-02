@@ -393,10 +393,12 @@ function vCadastro() {
         <h2>Adicionar veículo</h2>
 
         <div class="card">
+
             <div class="grid">
 
                 <div>
                     <label>Placa *</label>
+
                     <input
                         id="v_placa"
                         maxlength="8"
@@ -406,25 +408,8 @@ function vCadastro() {
                 </div>
 
                 <div>
-                    <label>Modelo / descrição *</label>
-                    <input
-                        id="v_modelo"
-                        placeholder="Ex.: Ônibus escolar Mercedes"
-                    >
-                </div>
-
-                <div>
-                    <label>Ano</label>
-                    <input
-                        id="v_ano"
-                        type="number"
-                        min="1980"
-                        max="2100"
-                    >
-                </div>
-
-                <div>
                     <label>Tipo</label>
+
                     <select id="v_tipo">
                         <option>Ônibus escolar</option>
                         <option>Van</option>
@@ -438,6 +423,7 @@ function vCadastro() {
 
                 <div>
                     <label>Condição dos pneus</label>
+
                     <select id="v_pneus">
                         <option>Bom</option>
                         <option>Regular</option>
@@ -447,6 +433,7 @@ function vCadastro() {
 
                 <div>
                     <label>Condição geral / peças</label>
+
                     <select id="v_geral">
                         <option>Bom</option>
                         <option>Regular</option>
@@ -475,18 +462,22 @@ function vCadastro() {
             </button>
 
             <div class="msg" id="v_msg"></div>
+
         </div>
     `;
 }
 
 
+/* =====================================================
+   SALVAR VEÍCULO
+===================================================== */
+
 async function addVeiculo() {
     const placa = placaFmt($('v_placa').value);
-    const modelo = $('v_modelo').value.trim();
     const m = $('v_msg');
 
-    if (!placa || !modelo) {
-        m.textContent = 'Informe a placa e o modelo.';
+    if (!placa) {
+        m.textContent = 'Informe a placa do veículo.';
         return;
     }
 
@@ -499,10 +490,8 @@ async function addVeiculo() {
         const row = await query(
             db.from('veiculos').insert({
                 placa,
-                modelo,
-                ano: $('v_ano').value
-                    ? Number($('v_ano').value)
-                    : null,
+                modelo: '',
+                ano: null,
                 tipo: $('v_tipo').value,
                 estado_pneus: $('v_pneus').value,
                 estado_geral: $('v_geral').value,
